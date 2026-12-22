@@ -29,7 +29,7 @@ A practical Security Operations Center (SOC) homelab focused on Blue Team operat
 
 ### Logical architecture
 
-``` mermaid
+```mermaid
 flowchart LR
     subgraph Host["Windows host"]
         S["Windows Security logs"]
@@ -75,15 +75,19 @@ These observations are contextual assessments of lab events, not definitive malw
 
 | Case                                                                                             | Detection                                                                                                  | Status                                                  |
 |--------------------------------------------------------------------------------------------------|------------------------------------------------------------------------------------------------------------|---------------------------------------------------------|
-| [SOC-HL-001 — Multiple failed logons](cases/01-deteccao-multiplas-falhas-autenticacao/README.md) | Three or more authentication-failure findings grouped by endpoint, account and source IP within 30 minutes | Implemented; alert observed and generic query validated |
+| [SOC-HL-001 — Multiple failed logons](cases/01-deteccao-multiplas-falhas-autenticacao/README.md) | Three or more authentication-failure findings grouped by endpoint, account and source IP within 30 minutes | Alert generated and acknowledged |
+
+[Review the validation timeline](cases/01-deteccao-multiplas-falhas-autenticacao/README.md#8-validation-and-results) · [Inspect the monitor template](cases/01-deteccao-multiplas-falhas-autenticacao/configurations/monitor.json)
 
 ## Repository organization
 
-``` text
+```text
 soc-homelab-wazuh/
 ├── README.md
 ├── cases/
 │   └── 01-deteccao-multiplas-falhas-autenticacao/
+│       ├── configurations/
+│       ├── evidence/
 │       └── README.md
 ├── architecture/
 └── documentation/
@@ -108,7 +112,7 @@ The architecture and documentation directories are reserved for additional mater
 - [x] Enroll the Windows endpoint and integrate Sysmon.
 - [x] Investigate initial process, DNS and authentication events.
 - [x] Implement and validate the first authentication-failure detection.
-- [ ] Capture and publish sanitized supporting evidence.
+- [x] Document Case 01 with 13 screenshots and three JSON files.
 - [ ] Deploy a second VM (Kali Linux) for authorized security exercises.
 - [ ] Develop additional endpoint and network detection cases.
 - [ ] Explore external alert notifications and Shuffle SOAR integration.

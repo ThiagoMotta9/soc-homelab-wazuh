@@ -1,0 +1,53 @@
+{
+  "size": 0,
+  "query": {
+    "bool": {
+      "filter": [
+        {
+          "term": {
+            "event.action": "authentication-failure"
+          }
+        },
+        {
+          "range": {
+            "@timestamp": {
+              "gte": "{{period_end}}||-30m",
+              "lte": "{{period_end}}",
+              "format": "epoch_millis"
+            }
+          }
+        }
+      ]
+    }
+  },
+  "aggs": {
+    "by_source": {
+      "composite": {
+        "size": 10,
+        "sources": [
+          {
+            "agent": {
+              "terms": {
+                "field": "wazuh.agent.name"
+              }
+            }
+          },
+          {
+            "account": {
+              "terms": {
+                "field": "user.target.name"
+              }
+            }
+          },
+          {
+            "source_ip": {
+              "terms": {
+                "field": "source.ip"
+              }
+            }
+          }
+        ]
+      }
+    }
+  }
+}
