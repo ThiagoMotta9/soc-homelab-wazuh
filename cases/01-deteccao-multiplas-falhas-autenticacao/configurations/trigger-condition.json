@@ -1,0 +1,11 @@
+{
+  "buckets_path": {
+    "failures": "_count"
+  },
+  "parent_bucket_path": "by_source",
+  "script": {
+    "source": "params.failures >= 3",
+    "lang": "painless"
+  },
+  "gap_policy": "skip"
+}

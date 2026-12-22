@@ -42,7 +42,7 @@ The endpoint is the Windows host. Both test accounts are local lab accounts. The
 
 The existing Logon audit policy was checked and already recorded success and failure. Credential Validation auditing was initially disabled and was enabled using elevated PowerShell on the Portuguese-language Windows installation:
 
-``` powershell
+```powershell
 auditpol /set /subcategory:"Validação de Credenciais" /success:enable /failure:enable
 auditpol /get /subcategory:"Validação de Credenciais"
 ```
@@ -51,13 +51,13 @@ The policy subsequently reported success and failure auditing enabled.
 
 A local test account was created interactively, without exposing its actual password:
 
-``` powershell
+```powershell
 net user soc_teste * /add
 ```
 
 Initial `runas` attempts could not obtain the password and were not treated as successful test generation. The following local network authentication test, using an intentionally incorrect placeholder password, produced Windows error 1326 and a Security 4625 event:
 
-``` powershell
+```powershell
 net use \\localhost\IPC$ /user:".\soc_teste" senha_incorreta
 ```
 
@@ -67,7 +67,7 @@ Three controlled failures were subsequently generated separately. On December 21
 
 The Windows agent forwarded telemetry to Wazuh. Discover was used to locate failed logons and narrow the investigation by account and source.
 
-``` text
+```text
 event.code: "4625"
 event.code: "4625" AND user.target.name: "soc_teste"
 event.code: "4625" AND source.ip: "::1"
@@ -108,7 +108,7 @@ The individual rule identifies failed logons. It does not itself implement the r
 
 Multiple types of findings were observed during testing, including NTLM authentication and explicit credential usage. To focus on the relevant failed-authentication findings, the following filter was used:
 
-``` text
+```text
 event.action: "authentication-failure" AND user.target.name: "soc_teste"
 ```
 
@@ -120,7 +120,7 @@ A Per bucket monitor was selected because the requirement was to count failures 
 
 | Monitor property | Configuration                                       |
 |------------------|-----------------------------------------------------|
-| Name             | SOC - Multiple Failed Logons (intended label)       |
+| Name             | SOC - Multiple Failed Logons       |
 | Type             | Per bucket monitor                                  |
 | Data source      | `wazuh-findings-v5-*`                               |
 | Schedule         | Every minute                                        |
@@ -133,9 +133,15 @@ A Per bucket monitor was selected because the requirement was to count failures 
 
 A 30-minute lookback was selected after shorter windows failed to return the expected historical findings. Processing delays and event age must be considered when testing a scheduled monitor.
 
+### Configuration files
+
+[Monitor template](configurations/monitor.json) · [Extraction query](configurations/extraction-query.json) · [Trigger condition](configurations/trigger-condition.json)
+
+The lab monitor ran every minute. The portable template starts disabled to prevent duplicate alerts. It was reconstructed from the documented settings, omits local IDs and UI metadata, and has no notification actions. Import compatibility has not been tested. The standalone trigger file contains only the condition.
+
 ### Extraction query
 
-``` json
+```json
 {
   "size": 0,
   "query": {
@@ -197,7 +203,7 @@ The initial query included a filter for `soc_teste`. That filter was removed aft
 
 ### Trigger condition
 
-``` json
+```json
 {
   "buckets_path": {
     "failures": "_count"
@@ -222,7 +228,7 @@ The trigger evaluates the document count for each aggregation bucket. It fires w
 
 Example observed aggregation result for the second account:
 
-``` json
+```json
 {
   "doc_count": 3,
   "key": {
@@ -235,7 +241,16 @@ Example observed aggregation result for the second account:
 
 The second account confirms that the extraction query is not restricted to the original account. An alert was observed during the initial test; a separate alert for the second account has not been independently documented.
 
-The monitor remained enabled after the account-specific filter was removed.
+### December 22, 2026 · São Paulo time (UTC−03)
+
+| Time | Evidence | Observation |
+| --- | --- | --- |
+| 13:00–13:30 | 01, 04, 07 | A historical Dev Tools query returned three findings in one bucket for `soc_validacao`, `WINDOWS-ENDPOINT-01` and `::1`. |
+| 18:00:17–18:00:37 | Repeat test | Three new failed-logon findings appeared for the same account, host and source. |
+| 18:02 | 09A, 09B | The enabled monitor reported one active High (2) alert and zero errors. |
+| After review | 09C | The active count dropped to zero and the acknowledged count rose to one. |
+
+The timing is consistent with the repeat test. The alert summary omitted the bucket keys, so the screenshot alone cannot tie the alert to a specific account. Acknowledgment records analyst review. Incident resolution remains a separate decision.
 
 ## 9. MITRE ATT&CK mapping
 
@@ -261,18 +276,81 @@ The following is a proposed investigation workflow for future alerts, not a clai
 
 Do not automatically block an account or source solely on the basis of this learning threshold.
 
-## 11. Evidence checklist
+## 11. Evidence index
 
-The following screenshots are planned for publication; they are not included or represented as existing attachments.
+The 13 screenshots below are grouped by investigation stage. Expand a section to inspect the original lab captures.
 
-- [ ] Windows Security 4625 event in Wazuh Discover.
-- [ ] Expanded normalized event fields and original event details.
-- [ ] Standard Wazuh failed-logon rule and findings.
-- [ ] Monitor extraction query and trigger configuration.
-- [ ] Aggregation preview for both test accounts.
-- [ ] Generated alert showing configured severity and trigger.
+<details>
+<summary>Windows logon evidence</summary>
 
-Screenshots should be sanitized to remove secrets and unnecessary personal information.
+**01 Failed Logon Events**
+
+![01 Failed Logon Events](evidence/01-failed-logon-events.png)
+
+**02 Event Details**
+
+![02 Event Details](evidence/02-event-details.png)
+
+</details>
+
+<details>
+<summary>Wazuh rule and findings</summary>
+
+**03A Wazuh Rule Overview**
+
+![03A Wazuh Rule Overview](evidence/03a-wazuh-rule-overview.png)
+
+**03B Wazuh Rule Logic**
+
+![03B Wazuh Rule Logic](evidence/03b-wazuh-rule-logic.png)
+
+**03C Wazuh Rule Mitre**
+
+![03C Wazuh Rule Mitre](evidence/03c-wazuh-rule-mitre.png)
+
+**04 Authentication Findings**
+
+![04 Authentication Findings](evidence/04-authentication-findings.png)
+
+</details>
+
+<details>
+<summary>Monitor, threshold and historical validation</summary>
+
+**05 Monitor Configuration**
+
+![05 Monitor Configuration](evidence/05-monitor-configuration.png)
+
+**06A Extraction Query Filters**
+
+![06A Extraction Query Filters](evidence/06a-extraction-query-filters.png)
+
+**06B Aggregation And Trigger**
+
+![06B Aggregation And Trigger](evidence/06b-aggregation-and-trigger.png)
+
+**07 Aggregation Results**
+
+![07 Aggregation Results](evidence/07-aggregation-results.png)
+
+</details>
+
+<details>
+<summary>Alert and acknowledgment</summary>
+
+**09A Generated Alert**
+
+![09A Generated Alert](evidence/09a-generated-alert.png)
+
+**09B Alert Details**
+
+![09B Alert Details](evidence/09b-alert-details.png)
+
+**09C Alert Acknowledged**
+
+![09C Alert Acknowledged](evidence/09c-alert-acknowledged.png)
+
+</details>
 
 ## 12. Limitations and future improvements
 
@@ -291,7 +369,7 @@ Screenshots should be sanitized to remove secrets and unnecessary personal infor
 
 The lab demonstrated collection and interpretation of Windows authentication telemetry, analysis of Wazuh findings, aggregation-based detection design and alert generation. Testing with a second account validated the generic extraction query.
 
-Key lessons include distinguishing raw events from findings, interpreting authentication context, choosing appropriate aggregation keys and separating a detection signal from a confirmed incident. The next steps are to preserve evidence, expand test coverage and develop additional detection and response workflows.
+Key lessons include distinguishing raw events from findings, interpreting authentication context, choosing appropriate aggregation keys and separating a detection signal from a confirmed incident. The next steps are to expand test coverage and develop additional detection and response workflows.
 
 ## References
 

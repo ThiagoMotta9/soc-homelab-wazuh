@@ -1,0 +1,94 @@
+{
+  "name": "SOC - Multiple Failed Logons",
+  "type": "monitor",
+  "monitor_type": "bucket_level_monitor",
+  "enabled": false,
+  "schedule": {
+    "period": {
+      "unit": "MINUTES",
+      "interval": 1
+    }
+  },
+  "inputs": [
+    {
+      "search": {
+        "indices": [
+          "wazuh-findings-v5-*"
+        ],
+        "query": {
+          "size": 0,
+          "query": {
+            "bool": {
+              "filter": [
+                {
+                  "term": {
+                    "event.action": "authentication-failure"
+                  }
+                },
+                {
+                  "range": {
+                    "@timestamp": {
+                      "gte": "{{period_end}}||-30m",
+                      "lte": "{{period_end}}",
+                      "format": "epoch_millis"
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          "aggs": {
+            "by_source": {
+              "composite": {
+                "size": 10,
+                "sources": [
+                  {
+                    "agent": {
+                      "terms": {
+                        "field": "wazuh.agent.name"
+                      }
+                    }
+                  },
+                  {
+                    "account": {
+                      "terms": {
+                        "field": "user.target.name"
+                      }
+                    }
+                  },
+                  {
+                    "source_ip": {
+                      "terms": {
+                        "field": "source.ip"
+                      }
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    }
+  ],
+  "triggers": [
+    {
+      "bucket_level_trigger": {
+        "name": "3 or more failed logons per account",
+        "severity": "2",
+        "condition": {
+          "buckets_path": {
+            "failures": "_count"
+          },
+          "parent_bucket_path": "by_source",
+          "script": {
+            "source": "params.failures >= 3",
+            "lang": "painless"
+          },
+          "gap_policy": "skip"
+        },
+        "actions": []
+      }
+    }
+  ]
+}
