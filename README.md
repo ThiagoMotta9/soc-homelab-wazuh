@@ -1,83 +1,126 @@
-SOC Homelab Wazuh
+# SOC Homelab — Wazuh
 
-Hands-on cybersecurity lab focused on Blue Team operations, security
-monitoring, threat detection and incident investigation.
+A practical Security Operations Center (SOC) homelab focused on Blue Team operations, endpoint telemetry, security investigations and detection engineering. This project documents the progressive development of hands-on skills relevant to a SOC Level 1 analyst.
 
-## About the Project
+## Project objectives
 
-This repository documents the development of a personal Security
-Operations Center (SOC) homelab.
+- Deploy and maintain a centralized security monitoring environment.
+- Collect and interpret Windows Security and Sysmon telemetry.
+- Investigate authentication, process creation and DNS activity.
+- Develop reusable detection logic and validate alert behavior with controlled tests.
+- Document technical decisions, evidence, limitations and analyst triage procedures.
+- Expand the environment with additional virtual machines and security automation.
 
-The environment is designed to simulate security monitoring activities
-and develop practical skills related to SOC Analyst Level 1 (SOC N1),
-including event analysis, detection engineering and incident
-investigation.
+## Architecture and infrastructure
 
-## Objectives
+| Component          | Configuration                         | Purpose                                      |
+|--------------------|---------------------------------------|----------------------------------------------|
+| Hypervisor         | Oracle VirtualBox                     | Virtualized lab infrastructure               |
+| SOC server         | Ubuntu Server 24.04.5 LTS             | Central monitoring server                    |
+| Server resources   | 4 vCPU, 8 GB RAM, 120 GB dynamic disk | Lab workload                                 |
+| Wazuh              | 5.0.0, all-in-one                     | Security event analysis and monitoring       |
+| Wazuh Manager      | Installed and running                 | Agent communication and security analysis    |
+| Wazuh Indexer      | Installed and running                 | Event indexing and search                    |
+| Wazuh Dashboard    | Installed and running                 | Investigation and alert management           |
+| Windows endpoint   | Windows 11 Education                  | Monitored workstation                        |
+| Wazuh Agent        | 5.0.0                                 | Endpoint telemetry collection                |
+| Sysmon             | SwiftOnSecurity configuration         | Detailed Windows activity telemetry          |
+| Virtual networking | NAT and Host-only                     | Internet access and host-to-VM communication |
 
--   Implement a SIEM environment using Wazuh.
--   Monitor Windows endpoints.
--   Collect and analyze security events.
--   Develop and validate detection rules.
--   Investigate suspicious activities.
--   Simulate security incidents in a controlled environment.
--   Explore security automation and external alert notifications.
--   Document practical SOC investigations.
+### Logical architecture
 
-## Lab Environment
+``` mermaid
+flowchart LR
+    subgraph Host["Windows host"]
+        S["Windows Security logs"]
+        Y["Sysmon"]
+        A["Wazuh Agent"]
+        S --> A
+        Y --> A
+    end
+    subgraph VM["Ubuntu Server VM"]
+        M["Wazuh Manager"]
+        I["Wazuh Indexer"]
+        D["Wazuh Dashboard"]
+        M --> I
+        I --> D
+    end
+    A -->|Host-only network| M
+```
 
-  Component             Technology
-  --------------------- ----------------------------
-  Virtualization        Oracle VirtualBox
-  SIEM                  Wazuh 5.0.0
-  Server OS             Ubuntu Server 24.04 LTS
-  Endpoint OS           Windows 11
-  Endpoint Monitoring   Wazuh Agent
-  Endpoint Telemetry    Sysmon
-  Log Analysis          Wazuh Dashboard / Discover
+The Windows host is the monitored endpoint, rather than a separate Windows VM. The Ubuntu VM uses NAT and Host-only adapters. This is a logical overview, not a claim of production-grade network isolation.
 
-## Project Structure
+## Implemented capabilities
+
+- All three Wazuh server components deployed and verified as running.
+- Windows agent enrolled and verified as active.
+- Sysmon installed, configured and integrated with Wazuh.
+- Windows Security and Sysmon events collected and investigated using Discover.
+- Authentication-failure findings examined and correlated using OpenSearch aggregations.
+- A per-bucket monitor configured to identify repeated failed logons.
+- Detection logic validated using two distinct local test accounts.
+
+## Security investigations
+
+| Investigation            | Telemetry                      | Outcome                                                   |
+|--------------------------|--------------------------------|-----------------------------------------------------------|
+| DNS activity             | Sysmon Event ID 22             | Observed a domain consistent with Steam activity          |
+| Process creation         | Sysmon Event ID 1              | Examined service-related svchost execution                |
+| Security policy activity | Sysmon Event ID 1              | Traced SecEdit execution to Wazuh-related policy checking |
+| Failed authentication    | Windows Security Event ID 4625 | Investigated failed network logons and developed an alert |
+
+These observations are contextual assessments of lab events, not definitive malware or incident verdicts.
+
+## Detection portfolio
+
+| Case                                                                                             | Detection                                                                                                  | Status                                                  |
+|--------------------------------------------------------------------------------------------------|------------------------------------------------------------------------------------------------------------|---------------------------------------------------------|
+| [SOC-HL-001 — Multiple failed logons](cases/01-deteccao-multiplas-falhas-autenticacao/README.md) | Three or more authentication-failure findings grouped by endpoint, account and source IP within 30 minutes | Implemented; alert observed and generic query validated |
+
+## Repository organization
 
 ``` text
 soc-homelab-wazuh/
-│
+├── README.md
 ├── cases/
 │   └── 01-deteccao-multiplas-falhas-autenticacao/
-│
+│       └── README.md
 ├── architecture/
-│
-├── documentation/
-│
-└── README.md
+└── documentation/
 ```
 
-## Practical Cases
+The architecture and documentation directories are reserved for additional material as the project progresses. Git does not track empty directories.
 
-  Case   Description                                     Status
-  ------ ----------------------------------------------- -----------
-  01     Detection of Multiple Authentication Failures   Validated
+## Skills developed
 
-Additional detection scenarios and investigations will be documented as
-the lab evolves.
+| Domain                | Practical experience                                                            |
+|-----------------------|---------------------------------------------------------------------------------|
+| Infrastructure        | Ubuntu administration, SSH, virtualization and virtual networking               |
+| Endpoint security     | Agent deployment, Windows auditing and Sysmon configuration                     |
+| SIEM operations       | Event search, filtering, field interpretation and findings analysis             |
+| Detection engineering | Query design, composite aggregation, threshold and trigger configuration        |
+| SOC investigation     | Authentication analysis, process ancestry, contextual assessment and triage     |
+| Documentation         | Reproducible procedures, evidence planning, limitations and Git version control |
 
-## Skills Developed
+## Roadmap
 
--   SIEM deployment and configuration
--   Windows Security Event Analysis
--   Sysmon Event Monitoring
--   Authentication Failure Investigation
--   Wazuh Rules and Monitors
--   Threat Detection
--   Security Event Correlation
--   Incident Investigation
+- [x] Deploy Ubuntu and Wazuh infrastructure.
+- [x] Enroll the Windows endpoint and integrate Sysmon.
+- [x] Investigate initial process, DNS and authentication events.
+- [x] Implement and validate the first authentication-failure detection.
+- [ ] Capture and publish sanitized supporting evidence.
+- [ ] Deploy a second VM (Kali Linux) for authorized security exercises.
+- [ ] Develop additional endpoint and network detection cases.
+- [ ] Explore external alert notifications and Shuffle SOAR integration.
+- [ ] Document response workflows and expand architecture documentation.
 
-## Disclaimer
+## Scope and ethics
 
-This project is intended for educational purposes. All security
-simulations are performed in a controlled laboratory environment.
+All exercises are intended for authorized defensive learning in a personal lab. Test activity is deliberately generated. Detection alerts are indicators requiring investigation, not proof of compromise. No passwords, enrollment tokens or other secrets should be published.
 
-No real-world systems are targeted.
+## References
 
-------------------------------------------------------------------------
-
-**Developed as a hands-on Blue Team and SOC Analyst learning project.**
+- [Wazuh documentation](https://documentation.wazuh.com/)
+- [Microsoft Sysmon](https://learn.microsoft.com/en-us/sysinternals/downloads/sysmon)
+- [OpenSearch documentation](https://docs.opensearch.org/)
+- [MITRE ATT&CK](https://attack.mitre.org/)

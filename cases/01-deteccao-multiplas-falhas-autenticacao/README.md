@@ -1,210 +1,302 @@
-# Caso 01 --- Detecção de múltiplas falhas de autenticação com Wazuh
+# SOC-HL-001 — Detection of Multiple Failed Windows Logons
 
-## 1. Visão geral
+## 1. Executive summary
 
-Este caso documenta a implementação e validação de uma detecção de
-múltiplas falhas de autenticação em um endpoint Windows, utilizando o
-Wazuh.
+This case demonstrates an end-to-end SOC workflow: generating controlled authentication failures, collecting Windows Security events, interpreting normalized telemetry, examining Wazuh findings and implementing an aggregation-based alert.
 
-O cenário simula tentativas controladas de autenticação com credenciais
-incorretas. O objetivo é identificar padrões que podem ser compatíveis
-com password guessing e demonstrar um fluxo inicial de investigação de
-SOC N1.
+| Attribute                | Value                                                   |
+|--------------------------|---------------------------------------------------------|
+| Case ID                  | SOC-HL-001                                              |
+| Detection category       | Authentication monitoring                               |
+| Event of interest        | Windows Security Event ID 4625                          |
+| Threshold                | At least three matching findings                        |
+| Time window              | Rolling 30 minutes                                      |
+| Grouping                 | Endpoint, target account and source IP                  |
+| Alert severity           | 2 (High), as configured in the monitor                  |
+| Status                   | Implemented; alert observed and generic query validated |
+| Potential ATT&CK mapping | T1110 / T1110.001 — Brute Force / Password Guessing     |
 
-> **Escopo:** exercício educacional realizado exclusivamente em ambiente
-> próprio e controlado. A ocorrência de múltiplas falhas, isoladamente,
-> não comprova um ataque de força bruta.
+## 2. Threat context and detection objective
 
-## 2. Objetivo
+Repeated failed authentication attempts can indicate password guessing. They can also arise from legitimate mistakes, outdated stored credentials or service misconfiguration.
 
-Detectar três ou mais falhas de autenticação associadas à mesma
-combinação de:
+The objective is to identify repeated failures affecting the same endpoint and account from the same source address. The threshold is intentionally low for learning purposes. An alert initiates investigation; it does not establish malicious intent.
 
--   Endpoint monitorado;
--   Conta de usuário;
--   Endereço IP de origem;
+## 3. Environment
 
-dentro de uma janela de 30 minutos.
+| Component              | Configuration                |
+|------------------------|------------------------------|
+| SIEM                   | Wazuh 5.0.0                  |
+| Endpoint               | WINDOWS-ENDPOINT-01          |
+| Agent ID               | 001                          |
+| Operating system       | Windows 11 Education         |
+| Event source           | Windows Security             |
+| Event index pattern    | `wazuh-events-v5*`           |
+| Findings index pattern | `wazuh-findings-v5-*`        |
+| Test accounts          | `soc_teste`, `soc_validacao` |
+| Source IP              | `::1` (IPv6 loopback)        |
 
-A consulta foi configurada para não depender de uma conta específica.
+The endpoint is the Windows host. Both test accounts are local lab accounts. The source address establishes that these exercises were local, not remote intrusion simulations.
 
-## 3. Ambiente
+## 4. Audit configuration and controlled testing
 
-  Componente                       Configuração
-  -------------------------------- --------------------------------
-  Virtualização                    Oracle VirtualBox
-  Servidor SIEM                    Ubuntu Server 24.04 LTS
-  Plataforma SIEM                  Wazuh 5.0.0
-  Endpoint                         Windows 11
-  Agente                           Wazuh Agent 5.0.0
-  Telemetria adicional             Sysmon
-  Evento principal                 Windows Security Event ID 4625
-  Índice consultado pelo monitor   `wazuh-findings-v5-*`
+The existing Logon audit policy was checked and already recorded success and failure. Credential Validation auditing was initially disabled and was enabled using elevated PowerShell on the Portuguese-language Windows installation:
 
-## 4. Evento monitorado
-
-O Event ID **4625** representa uma tentativa de logon que falhou no
-Windows.
-
-No Wazuh, os eventos relevantes foram identificados com os campos:
-
--   `event.code`: `4625`
--   `event.dataset`: `security`
--   `event.action`: `authentication-failure`
--   `user.target.name`: conta de destino
--   `source.ip`: endereço de origem
-
-## 5. Regra e monitor
-
-Foi utilizada uma regra do Wazuh Ruleset Management para identificar
-falhas de autenticação (Security Event 4625).
-
-Em seguida, foi criado um monitor do tipo **Per bucket monitor** com os
-seguintes parâmetros:
-
-  Parâmetro               Configuração
-  ----------------------- ------------------------------
-  Nome                    SOC - Multiple Failed Logons
-  Frequência              A cada 1 minuto
-  Janela de análise       30 minutos
-  Condição do trigger     3 ou mais eventos
-  Severidade do trigger   High (2)
-  Índice                  `wazuh-findings-v5-*`
-  Agrupamento             Agente, conta e IP de origem
-
-A consulta agrupa os eventos pelos campos `wazuh.agent.name`,
-`user.target.name` e `source.ip`. O trigger é acionado quando a contagem
-de documentos do bucket é igual ou superior a três.
-
-## 6. Simulação controlada
-
-Foram utilizadas duas contas locais de teste no Windows:
-
--   `soc_teste`
--   `soc_validacao`
-
-Para cada conta, foram geradas três tentativas controladas de
-autenticação com uma senha incorreta, usando o recurso de conexão IPC\$
-local.
-
-As tentativas produziram eventos 4625, que foram recebidos pelo Wazuh.
-
-## 7. Evidências e resultados
-
-### Teste 1 --- `soc_teste`
-
-  Campo                  Resultado
-  ---------------------- -----------------------
-  Agente                 `WINDOWS-ENDPOINT-01`
-  Conta                  `soc_teste`
-  IP de origem           `::1`
-  Quantidade no bucket   3
-  Resultado              Detectado no Preview
-
-### Teste 2 --- `soc_validacao`
-
-Consulta utilizada no Discover:
-
-``` text
-event.code: "4625" AND user.target.name: "soc_validacao"
+``` powershell
+auditpol /set /subcategory:"Validação de Credenciais" /success:enable /failure:enable
+auditpol /get /subcategory:"Validação de Credenciais"
 ```
 
-Foram encontrados três eventos.
+The policy subsequently reported success and failure auditing enabled.
 
-Resultado do **Preview condition response**:
+A local test account was created interactively, without exposing its actual password:
+
+``` powershell
+net user soc_teste * /add
+```
+
+Initial `runas` attempts could not obtain the password and were not treated as successful test generation. The following local network authentication test, using an intentionally incorrect placeholder password, produced Windows error 1326 and a Security 4625 event:
+
+``` powershell
+net use \\localhost\IPC$ /user:".\soc_teste" senha_incorreta
+```
+
+Three controlled failures were subsequently generated separately. On December 21, 2026, the observed events occurred at 11:43:27, 11:43:47 and 11:43:57 (local time, UTC-03). The first-to-last interval was 30 seconds. Further tests were conducted on December 22.
+
+## 5. Event collection and investigation
+
+The Windows agent forwarded telemetry to Wazuh. Discover was used to locate failed logons and narrow the investigation by account and source.
+
+``` text
+event.code: "4625"
+event.code: "4625" AND user.target.name: "soc_teste"
+event.code: "4625" AND source.ip: "::1"
+```
+
+### Observed event fields
+
+| Field                              | Observed value           | Interpretation                   |
+|------------------------------------|--------------------------|----------------------------------|
+| `event.code`                       | `4625`                   | Failed Windows logon             |
+| `event.dataset`                    | `security`               | Windows Security dataset         |
+| `event.action`                     | `authentication-failure` | Normalized authentication action |
+| `event.outcome`                    | `failure`                | Failed authentication            |
+| `event.category`                   | `authentication`         | Event category                   |
+| `user.target.name`                 | `soc_teste`              | Target account in the first test |
+| `source.ip`                        | `::1`                    | IPv6 loopback                    |
+| `error.code`                       | `0xc000006a`             | Incorrect password substatus     |
+| `wazuh.agent.name`                 | `WINDOWS-ENDPOINT-01`    | Reporting endpoint               |
+| Original LogonType                 | `3`                      | Network logon                    |
+| Original Status                    | `0xc000006d`             | Generic logon failure            |
+| Original AuthenticationPackageName | `NTLM`                   | Authentication package           |
+
+The original Windows event XML and normalized fields were examined. The combination of the incorrect-password substatus, network logon type and loopback source was consistent with the controlled local test.
+
+## 6. Wazuh findings and rule analysis
+
+The enabled standard rule `Logon failed - {{user.target.name}}` was identified in Ruleset Management.
+
+| Rule property    | Value                                                                                      |
+|------------------|--------------------------------------------------------------------------------------------|
+| Rule ID          | `3d0ef19c-dec0-5aea-a5e0-3bd6b30f1d4b`                                                     |
+| Rule level       | Low                                                                                        |
+| Source selection | Security Event ID 4625                                                                     |
+| Action selection | `authentication-failure`                                                                   |
+| Exclusions       | Desktop virtual accounts, OpenSSH virtual accounts and selected well-known system accounts |
+
+The individual rule identifies failed logons. It does not itself implement the repeated-failure threshold used in this case.
+
+Multiple types of findings were observed during testing, including NTLM authentication and explicit credential usage. To focus on the relevant failed-authentication findings, the following filter was used:
+
+``` text
+event.action: "authentication-failure" AND user.target.name: "soc_teste"
+```
+
+This returned three relevant findings in the validation window. Counting all related findings without filtering could overstate the number of failed authentication attempts.
+
+## 7. Detection engineering
+
+A Per bucket monitor was selected because the requirement was to count failures separately for each endpoint/account/source combination.
+
+| Monitor property | Configuration                                       |
+|------------------|-----------------------------------------------------|
+| Name             | SOC - Multiple Failed Logons (intended label)       |
+| Type             | Per bucket monitor                                  |
+| Data source      | `wazuh-findings-v5-*`                               |
+| Schedule         | Every minute                                        |
+| Lookback         | 30 minutes                                          |
+| Aggregation      | Composite, `by_source`                              |
+| Grouping fields  | `wazuh.agent.name`, `user.target.name`, `source.ip` |
+| Trigger          | `params.failures >= 3`                              |
+| Trigger name     | 3 or more failed logons per account                 |
+| Severity         | 2 (High)                                            |
+
+A 30-minute lookback was selected after shorter windows failed to return the expected historical findings. Processing delays and event age must be considered when testing a scheduled monitor.
+
+### Extraction query
 
 ``` json
-[
-  {
-    "doc_count": 3,
-    "key": {
-      "agent": "WINDOWS-ENDPOINT-01",
-      "account": "soc_validacao",
-      "source_ip": "::1"
+{
+  "size": 0,
+  "query": {
+    "bool": {
+      "filter": [
+        {
+          "term": {
+            "event.action": "authentication-failure"
+          }
+        },
+        {
+          "range": {
+            "@timestamp": {
+              "gte": "{{period_end}}||-30m",
+              "lte": "{{period_end}}",
+              "format": "epoch_millis"
+            }
+          }
+        }
+      ]
+    }
+  },
+  "aggs": {
+    "by_source": {
+      "composite": {
+        "size": 10,
+        "sources": [
+          {
+            "agent": {
+              "terms": {
+                "field": "wazuh.agent.name"
+              }
+            }
+          },
+          {
+            "account": {
+              "terms": {
+                "field": "user.target.name"
+              }
+            }
+          },
+          {
+            "source_ip": {
+              "terms": {
+                "field": "source.ip"
+              }
+            }
+          }
+        ]
+      }
     }
   }
-]
+}
 ```
 
-  Campo                  Resultado
-  ---------------------- -----------------------
-  Agente                 `WINDOWS-ENDPOINT-01`
-  Conta                  `soc_validacao`
-  IP de origem           `::1`
-  Quantidade no bucket   3
-  Resultado              Detectado no Preview
+The query returns no individual search hits (`size: 0`) because the monitor uses aggregation results. The timestamp range defines the rolling window. The composite aggregation groups matching findings by endpoint, account and source IP.
 
-**Validação importante:** o segundo teste foi realizado sem adicionar um
-filtro específico para `soc_validacao` na consulta do monitor. Isso
-demonstrou que o agrupamento funciona para contas diferentes.
+The initial query included a filter for `soc_teste`. That filter was removed after testing so that the monitor could evaluate other accounts.
 
-## 8. Consultas úteis no Discover
+### Trigger condition
 
-Localizar falhas de autenticação da conta de validação:
-
-``` text
-event.code: "4625" AND user.target.name: "soc_validacao"
+``` json
+{
+  "buckets_path": {
+    "failures": "_count"
+  },
+  "parent_bucket_path": "by_source",
+  "script": {
+    "source": "params.failures >= 3",
+    "lang": "painless"
+  },
+  "gap_policy": "skip"
+}
 ```
 
-Filtrar falhas de autenticação pela ação normalizada:
+The trigger evaluates the document count for each aggregation bucket. It fires when the count reaches three or more. This counts matching findings, not independently deduplicated Windows event records.
 
-``` text
-event.action: "authentication-failure" AND user.target.name: "soc_validacao"
+## 8. Validation and results
+
+| Test                     | Account         | Matching findings | Observed result                |
+|--------------------------|-----------------|------------------:|--------------------------------|
+| Initial detection        | `soc_teste`     |                 3 | Threshold met; alert observed  |
+| Generic query validation | `soc_validacao` |                 3 | Threshold met in query preview |
+
+Example observed aggregation result for the second account:
+
+``` json
+{
+  "doc_count": 3,
+  "key": {
+    "agent": "WINDOWS-ENDPOINT-01",
+    "account": "soc_validacao",
+    "source_ip": "::1"
+  }
+}
 ```
 
-Consultar falhas de autenticação de forma geral:
+The second account confirms that the extraction query is not restricted to the original account. An alert was observed during the initial test; a separate alert for the second account has not been independently documented.
 
-``` text
-event.action: "authentication-failure"
-```
+The monitor remained enabled after the account-specific filter was removed.
 
-## 9. Interpretação como SOC N1
+## 9. MITRE ATT&CK mapping
 
-Múltiplas falhas de autenticação podem indicar password guessing, mas
-também podem resultar de senha digitada incorretamente, credenciais
-antigas ou aplicações com configurações desatualizadas.
+| Technique                                                                       | Relevance                                                                         |
+|---------------------------------------------------------------------------------|-----------------------------------------------------------------------------------|
+| [T1110 — Brute Force](https://attack.mitre.org/techniques/T1110/)               | Repeated authentication failures may be associated with brute-force behavior      |
+| [T1110.001 — Password Guessing](https://attack.mitre.org/techniques/T1110/001/) | More specific potential mapping when evidence supports repeated password guessing |
 
-Em uma investigação inicial, o analista deve:
+This is a behavioral mapping, not confirmation that an adversary executed either technique. The controlled tests used incorrect credentials locally. Password spraying across multiple accounts and distributed guessing are not specifically detected by this grouping strategy.
 
-1.  Identificar a conta e o endpoint envolvidos.
-2.  Verificar o IP de origem e se ele é esperado para aquele ambiente.
-3.  Analisar os horários e a distribuição das tentativas.
-4.  Procurar autenticações bem-sucedidas próximas às falhas.
-5.  Correlacionar com outros eventos relevantes.
-6.  Registrar evidências e encaminhar conforme o procedimento de
-    resposta a incidentes.
+## 10. SOC analyst triage procedure
 
-No laboratório, o endereço `::1` corresponde ao loopback IPv6 local.
-Portanto, esta simulação não representa uma origem externa.
+The following is a proposed investigation workflow for future alerts, not a claim that every step was executed during this case.
 
-## 10. Limitações conhecidas
+1.  Confirm the alert threshold, time window and affected aggregation bucket.
+2.  Review the underlying 4625 events and verify the account, endpoint, source and failure codes.
+3.  Search for successful logons (4624) before and after the failures.
+4.  Assess source reputation and whether the activity is expected for the account and endpoint.
+5.  Correlate with Sysmon process creation, remote access and other available telemetry.
+6.  Consider benign explanations such as mistyped or outdated credentials.
+7.  Record the timeline, supporting evidence, assessment and recommended next action.
+8.  Escalate according to the applicable incident-response procedure if warranted.
 
--   O teste foi realizado em um único endpoint Windows.
--   As tentativas foram geradas localmente e apareceram com origem
-    `::1`.
--   O limiar de três falhas em 30 minutos é um parâmetro didático, não
-    uma política universal.
--   O Preview confirmou os buckets e suas contagens. A apresentação
-    individual dos campos no resumo visual do alerta não foi validada.
--   A notificação externa ainda não foi configurada.
--   Não foi demonstrado comprometimento de conta; o exercício validou a
-    detecção de falhas repetidas.
+Do not automatically block an account or source solely on the basis of this learning threshold.
 
-## 11. Conclusão
+## 11. Evidence checklist
 
-A detecção foi implementada e validada em ambiente controlado com duas
-contas distintas. O monitor agrupou corretamente os eventos por
-endpoint, conta e IP de origem, identificando três falhas para cada
-conta sem exigir uma consulta específica por usuário.
+The following screenshots are planned for publication; they are not included or represented as existing attachments.
 
-O exercício praticou coleta e análise de eventos Windows, investigação
-no Discover, configuração de regras e monitores no Wazuh e interpretação
-inicial de alertas.
+- [ ] Windows Security 4625 event in Wazuh Discover.
+- [ ] Expanded normalized event fields and original event details.
+- [ ] Standard Wazuh failed-logon rule and findings.
+- [ ] Monitor extraction query and trigger configuration.
+- [ ] Aggregation preview for both test accounts.
+- [ ] Generated alert showing configured severity and trigger.
 
-**Status:** detecção de múltiplas falhas de autenticação validada em
-laboratório.
+Screenshots should be sanitized to remove secrets and unnecessary personal information.
 
-------------------------------------------------------------------------
+## 12. Limitations and future improvements
 
-*Projeto educacional de Blue Team e desenvolvimento de habilidades
-práticas para SOC Analyst N1.*
+- The source was local IPv6 loopback; external attack behavior has not been validated.
+- The threshold and severity are lab choices, not production recommendations.
+- The 30-minute window may include unrelated failures; overlapping executions can continue to match the same activity.
+- Findings processing delays affect alert timing.
+- Multiple matching findings for one underlying event could inflate counts; deduplication has not been validated.
+- Missing grouping fields may exclude documents from the composite aggregation.
+- The composite query requests ten buckets per page; behavior at higher cardinality and pagination has not been validated.
+- Grouping by account and source does not directly detect password spraying or distributed guessing.
+- The default alert summary did not expose all bucket details and displayed a one-hour range despite the extraction query specifying 30 minutes. This UI discrepancy remains to be investigated.
+- External notifications, automated response, negative threshold tests and production tuning remain future work.
+
+## 13. Conclusion and lessons learned
+
+The lab demonstrated collection and interpretation of Windows authentication telemetry, analysis of Wazuh findings, aggregation-based detection design and alert generation. Testing with a second account validated the generic extraction query.
+
+Key lessons include distinguishing raw events from findings, interpreting authentication context, choosing appropriate aggregation keys and separating a detection signal from a confirmed incident. The next steps are to preserve evidence, expand test coverage and develop additional detection and response workflows.
+
+## References
+
+- [Microsoft — Event 4625](https://learn.microsoft.com/en-us/windows/security/threat-protection/auditing/event-4625)
+- [Microsoft — Event 4624](https://learn.microsoft.com/en-us/windows/security/threat-protection/auditing/event-4624)
+- [Wazuh documentation](https://documentation.wazuh.com/)
+- [OpenSearch documentation](https://docs.opensearch.org/)
+- [MITRE ATT&CK — Password Guessing](https://attack.mitre.org/techniques/T1110/001/)
