@@ -239,18 +239,18 @@ Example observed aggregation result for the second account:
 }
 ```
 
-The second account confirms that the extraction query is not restricted to the original account. An alert was observed during the initial test; a separate alert for the second account has not been independently documented.
+The second account confirms that the extraction query is not restricted to the original account. The repeat test produced three new findings at 18:00. The monitor reported a High alert at 18:02. The alert summary omitted the bucket keys, so attribution to `soc_validacao` remains unconfirmed.
 
 ### December 22, 2026 · São Paulo time (UTC−03)
 
 | Time | Evidence | Observation |
 | --- | --- | --- |
 | 13:00–13:30 | 01, 04, 07 | A historical Dev Tools query returned three findings in one bucket for `soc_validacao`, `WINDOWS-ENDPOINT-01` and `::1`. |
-| 18:00:17–18:00:37 | Repeat test | Three new failed-logon findings appeared for the same account, host and source. |
+| 18:00:17–18:00:37 | 08 | Three new failed-logon findings appeared for the same account, host and source. |
 | 18:02 | 09A, 09B | The enabled monitor reported one active High (2) alert and zero errors. |
 | After review | 09C | The active count dropped to zero and the acknowledged count rose to one. |
 
-The timing is consistent with the repeat test. The alert summary omitted the bucket keys, so the screenshot alone cannot tie the alert to a specific account. Acknowledgment records analyst review. Incident resolution remains a separate decision.
+The historical query and the repeat test cover separate time periods. Acknowledgment records analyst review. Incident resolution remains a separate decision.
 
 ## 9. MITRE ATT&CK mapping
 
@@ -338,6 +338,12 @@ The 13 screenshots below are grouped by investigation stage. Expand a section to
 <details>
 <summary>Alert and acknowledgment</summary>
 
+**08 Repeat test findings**
+
+The three Windows 4625 findings share the same agent, account and source IP. Their timestamps span approximately 20 seconds.
+
+![08 Repeat test findings](evidence/08-repeat-test-findings.png)
+
 **09A Generated Alert**
 
 ![09A Generated Alert](evidence/09a-generated-alert.png)
@@ -357,6 +363,7 @@ The 13 screenshots below are grouped by investigation stage. Expand a section to
 - The source was local IPv6 loopback; external attack behavior has not been validated.
 - The threshold and severity are lab choices, not production recommendations.
 - The 30-minute window may include unrelated failures; overlapping executions can continue to match the same activity.
+- The monitor counts findings with `event.action=authentication-failure` across integrations. For a Windows-only variant, verify that `event.code` and `event.dataset` are populated in findings, then test filters for `4625` and `security` against both matching and unrelated events.
 - Findings processing delays affect alert timing.
 - Multiple matching findings for one underlying event could inflate counts; deduplication has not been validated.
 - Missing grouping fields may exclude documents from the composite aggregation.
