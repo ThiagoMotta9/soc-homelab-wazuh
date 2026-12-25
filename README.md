@@ -2,10 +2,12 @@
 
 A practical Security Operations Center (SOC) homelab focused on Blue Team operations, endpoint telemetry, security investigations and detection engineering. This project documents the progressive development of hands-on skills relevant to a SOC Level 1 analyst.
 
+[Linux endpoint integration and evidence](documentation/linux-endpoint/README.md) · [Windows detection case](cases/01-deteccao-multiplas-falhas-autenticacao/README.md)
+
 ## Project objectives
 
 - Deploy and maintain a centralized security monitoring environment.
-- Collect and interpret Windows Security and Sysmon telemetry.
+- Collect and interpret Windows Security, Sysmon and Linux journal events.
 - Investigate authentication, process creation and DNS activity.
 - Develop reusable detection logic and validate alert behavior with controlled tests.
 - Document technical decisions, evidence, limitations and analyst triage procedures.
@@ -23,6 +25,7 @@ A practical Security Operations Center (SOC) homelab focused on Blue Team operat
 | Wazuh Indexer      | Installed and running                 | Event indexing and search                    |
 | Wazuh Dashboard    | Installed and running                 | Investigation and alert management           |
 | Windows endpoint   | Windows 11 Education                  | Monitored workstation                        |
+| Linux endpoint | Linux Mint 27 Xfce on a dedicated laptop | Journal, firewall and authentication telemetry |
 | Wazuh Agent        | 5.0.0                                 | Endpoint telemetry collection                |
 | Sysmon             | SwiftOnSecurity configuration         | Detailed Windows activity telemetry          |
 | Virtual networking | NAT and Host-only                     | Internet access and host-to-VM communication |
@@ -30,8 +33,11 @@ A practical Security Operations Center (SOC) homelab focused on Blue Team operat
 ### Logical architecture
 
 ```mermaid
-flowchart LR
+flowchart TD
+    L["Linux Mint laptop · Wazuh agent"]
+    L -->|Wi-Fi · TCP 1517| F
     subgraph Host["Windows host"]
+        F["Windows Firewall and VirtualBox NAT forwarding"]
         S["Windows Security logs"]
         Y["Sysmon"]
         A["Wazuh Agent"]
@@ -46,13 +52,15 @@ flowchart LR
         I --> D
     end
     A -->|Host-only network| M
+    F -->|TCP 1517| M
 ```
 
-The Windows host is the monitored endpoint, rather than a separate Windows VM. The Ubuntu VM uses NAT and Host-only adapters. This is a logical overview, not a claim of production-grade network isolation.
+The Windows workstation hosts the Ubuntu VM and runs its own agent. The laptop reaches the manager through a port forward on the Windows Wi-Fi address. The dashboard remains accessible from the desktop over the host-only adapter.
 
 ## Implemented capabilities
 
 - All three Wazuh server components deployed and verified as running.
+- Linux agent enrolled and verified through journal events in Discover.
 - Windows agent enrolled and verified as active.
 - Sysmon installed, configured and integrated with Wazuh.
 - Windows Security and Sysmon events collected and investigated using Discover.
@@ -68,8 +76,10 @@ The Windows host is the monitored endpoint, rather than a separate Windows VM. T
 | Process creation         | Sysmon Event ID 1              | Examined service-related svchost execution                |
 | Security policy activity | Sysmon Event ID 1              | Traced SecEdit execution to Wazuh-related policy checking |
 | Failed authentication    | Windows Security Event ID 4625 | Investigated failed network logons and developed an alert |
+| Linux privilege use | sudo and PAM | Confirmed two whoami invocations and distinguished an unrelated cache refresh |
+| Linux authentication | PAM and AppArmor | Isolated one failed sudo authentication from two access denials |
 
-These observations are contextual assessments of lab events, not definitive malware or incident verdicts.
+[See the Linux queries, evidence and connectivity troubleshooting](documentation/linux-endpoint/README.md). These checks validate telemetry collection. Automated alerting has been tested separately in the Windows case.
 
 ## Detection portfolio
 
@@ -89,11 +99,11 @@ soc-homelab-wazuh/
 │       ├── configurations/
 │       ├── evidence/
 │       └── README.md
-├── architecture/
 └── documentation/
+    └── linux-endpoint/
+        ├── README.md
+        └── evidence/
 ```
-
-The architecture and documentation directories are reserved for additional material as the project progresses. Git does not track empty directories.
 
 ## Skills developed
 
@@ -113,6 +123,8 @@ The architecture and documentation directories are reserved for additional mater
 - [x] Investigate initial process, DNS and authentication events.
 - [x] Implement and validate the first authentication-failure detection.
 - [x] Document Case 01 with 13 screenshots and three JSON files.
+- [x] Integrate Linux Mint and validate sudo success and authentication failure events.
+- [ ] Reserve DHCP addresses for both physical devices and verify Windows time synchronization.
 - [ ] Deploy a second VM (Kali Linux) for authorized security exercises.
 - [ ] Develop additional endpoint and network detection cases.
 - [ ] Explore external alert notifications and Shuffle SOAR integration.
