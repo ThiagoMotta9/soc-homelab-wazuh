@@ -17,7 +17,7 @@ A practical Security Operations Center (SOC) homelab focused on Blue Team operat
 
 | Component          | Configuration                         | Purpose                                      |
 |--------------------|---------------------------------------|----------------------------------------------|
-| Hypervisor         | Oracle VirtualBox                     | Virtualized lab infrastructure               |
+| Windows hypervisor         | Oracle VirtualBox                     | Virtualized lab infrastructure               |
 | SOC server         | Ubuntu Server 24.04.5 LTS             | Central monitoring server                    |
 | Server resources   | 4 vCPU, 8 GB RAM, 120 GB dynamic disk | Lab workload                                 |
 | Wazuh              | 5.0.0, all-in-one                     | Security event analysis and monitoring       |
@@ -26,6 +26,7 @@ A practical Security Operations Center (SOC) homelab focused on Blue Team operat
 | Wazuh Dashboard    | Installed and running                 | Investigation and alert management           |
 | Windows endpoint   | Windows 11 Education                  | Monitored workstation                        |
 | Linux endpoint | Linux Mint 27 Xfce on a dedicated laptop | Journal, firewall and authentication telemetry |
+| Lab guest | Kali Linux on QEMU/KVM (Mint laptop) | Baseline snapshot for future exercises |
 | Wazuh Agent        | 5.0.0                                 | Endpoint telemetry collection                |
 | Sysmon             | SwiftOnSecurity configuration         | Detailed Windows activity telemetry          |
 | Virtual networking | NAT and Host-only                     | Internet access and host-to-VM communication |
@@ -34,7 +35,10 @@ A practical Security Operations Center (SOC) homelab focused on Blue Team operat
 
 ```mermaid
 flowchart TD
-    L["Linux Mint laptop · Wazuh agent"]
+    subgraph Laptop["Linux Mint laptop"]
+        L["Mint Wazuh agent"]
+        K["Kali VM"] -->|virtio| N["libvirt default NAT"]
+    end
     L -->|Wi-Fi · TCP 1517| F
     subgraph Host["Windows host"]
         F["Windows Firewall and VirtualBox NAT forwarding"]
@@ -81,6 +85,11 @@ The Windows workstation hosts the Ubuntu VM and runs its own agent. The laptop r
 
 [See the Linux queries, evidence and connectivity troubleshooting](documentation/linux-endpoint/README.md). These checks validate telemetry collection. Automated alerting has been tested separately in the Windows case.
 
+### Infrastructure investigations
+
+- [Kali VM baseline and networking](documentation/kali-linux/README.md) covers guest integration, the powered-off snapshot and the limits of the current NAT setup.
+- [Wazuh ingestion incident](documentation/wazuh-ingestion-incident/README.md) traces missing events across both agents to HTTP 503 errors and documents recovery checks.
+
 ## Detection portfolio
 
 | Case                                                                                             | Detection                                                                                                  | Status                                                  |
@@ -100,7 +109,13 @@ soc-homelab-wazuh/
 │       ├── evidence/
 │       └── README.md
 └── documentation/
-    └── linux-endpoint/
+    ├── linux-endpoint/
+    │   ├── README.md
+    │   └── evidence/
+    ├── kali-linux/
+    │   ├── README.md
+    │   └── evidence/
+    └── wazuh-ingestion-incident/
         ├── README.md
         └── evidence/
 ```
@@ -122,10 +137,13 @@ soc-homelab-wazuh/
 - [x] Enroll the Windows endpoint and integrate Sysmon.
 - [x] Investigate initial process, DNS and authentication events.
 - [x] Implement and validate the first authentication-failure detection.
-- [x] Document Case 01 with 13 screenshots and three JSON files.
+- [x] Document Case 01 with 14 screenshots and three JSON files.
 - [x] Integrate Linux Mint and validate sudo success and authentication failure events.
-- [ ] Reserve DHCP addresses for both physical devices and verify Windows time synchronization.
-- [ ] Deploy a second VM (Kali Linux) for authorized security exercises.
+- [x] Reserve both Wi-Fi addresses and correct the Linux agent connection.
+- [x] Investigate HTTP 503 errors and verify renewed event visibility for both agents.
+- [ ] Verify Windows time synchronization.
+- [x] Deploy Kali Linux on QEMU/KVM and capture a clean snapshot.
+- [ ] Test snapshot restoration and revisit guest network isolation (deferred).
 - [ ] Develop additional endpoint and network detection cases.
 - [ ] Explore external alert notifications and Shuffle SOAR integration.
 - [ ] Document response workflows and expand architecture documentation.

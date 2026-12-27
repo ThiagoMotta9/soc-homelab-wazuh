@@ -278,7 +278,7 @@ Do not automatically block an account or source solely on the basis of this lear
 
 ## 11. Evidence index
 
-The 13 screenshots below are grouped by investigation stage. Expand a section to inspect the original lab captures.
+The 14 screenshots below are grouped by investigation stage. Expand a section to inspect the original lab captures.
 
 <details>
 <summary>Windows logon evidence</summary>

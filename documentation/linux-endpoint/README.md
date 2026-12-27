@@ -31,6 +31,8 @@ The dashboard rejected the desktop IP as an enrollment address because the manag
 
 ## Validation in Discover
 
+The account alias `lab-user` replaces the local username. Black bars cover identifying fields and raw text that contains them.
+
 Use the `wazuh-events-v5*` data view. For a new test, select a window covering the activity. For the original evidence, use the date above and the dashboard times shown below. Display `event.original` as a column. Searching that field directly returned an indexing error in this deployment.
 
 ### Successful privilege use
@@ -43,9 +45,9 @@ wazuh.agent.name: "LINUX-LAB-B" AND event.action: "sudo"
 
 | Dashboard time | User | Command | sudo PID | Outcome |
 |---|---|---|---|---|
-| 19:12:13 | lab_user_d | /usr/bin/whoami | 6628 | success |
-| 19:13:44 | lab_user_d | /usr/bin/mint-refresh-cache | 6664 | success |
-| 19:19:44 | lab_user_d | /usr/bin/whoami | 6885 | success |
+| 19:12:13 | lab-user | /usr/bin/whoami | 6628 | success |
+| 19:13:44 | lab-user | /usr/bin/mint-refresh-cache | 6664 | success |
+| 19:19:44 | lab-user | /usr/bin/whoami | 6885 | success |
 
 ![Three successful sudo records with the command, working directory and PID](evidence/sudo.webp)
 
@@ -61,13 +63,13 @@ wazuh.agent.name: "LINUX-LAB-B" AND event.action: "authentication-failure" AND e
 
 ![One authentication failure with a sudo PAM record and PID 7546](evidence/failure.webp)
 
-The single match at 19:28:34 identified user `lab_user_d`, PID 7546 and `pam_unix(sudo:auth)`. The command-line field was empty. The record supports a failed authentication attempt. It does not establish that the requested command ran. The filter selects authentication failures across services, so check the process or PAM record before attributing a match to sudo.
+The single match at 19:28:34 identified user `lab-user`, PID 7546 and `pam_unix(sudo:auth)`. The command-line field was empty. The record supports a failed authentication attempt. It does not establish that the requested command ran. The filter selects authentication failures across services, so check the process or PAM record before attributing a match to sudo.
 
 **Triage decision.** The event matched the planned test. For an unexpected occurrence, check repeated attempts for the same account and endpoint, the terminal or remote origin where available, and any subsequent successful privileged commands.
 
-## Connectivity incident after restart
+## Connectivity incident after restart · 25 December 2026
 
-The agent service remained active locally while the dashboard showed a disconnect. The desktop still listened on TCP 1517 and the manager name resolved correctly. The laptop address had changed from an address ending in .115 to .100 while the firewall rule still allowed .115.
+The agent service remained active locally while the dashboard showed a disconnect. The desktop still listened on TCP 1517 and the manager name resolved correctly. The laptop received a different DHCP lease while the firewall still allowed its previous address.
 
 1. Checked the service, address and TCP connectivity on Linux.
 2. Checked the desktop's Wi-Fi address, listener and firewall scope.
@@ -93,7 +95,20 @@ Get-NetFirewallRule -DisplayName "SOC Lab - Wazuh Linux Agent" | Get-NetFirewall
 
 TCP reachability is only the first check. Confirm agent status and a recent event from the laptop in Discover.
 
+## Restoring connectivity after address changes · 27 December 2026
+
+After a power outage, the VirtualBox forward still referenced an earlier Windows address. The Windows host had no TCP 1517 listener on its current Wi-Fi address. The firewall also referenced outdated local and remote addresses. This time the repair involved both ends of the connection.
+
+| Check | Correction and verification |
+|---|---|
+| DHCP | Reserved the Windows and Mint Wi-Fi addresses on the Deco router. Matched the adapter MAC address and confirmed that Windows acquired its reservation after the address change. |
+| VirtualBox | Bound the existing TCP 1517 forward to the reserved Windows address. PowerShell showed a listener there. The destination remained the Ubuntu VM's NAT interface on TCP 1517. |
+| Windows Firewall | Matched the active Public profile. Restricted the inbound rule to the Windows Wi-Fi address, the Mint source address and TCP 1517. |
+| Name resolution | Corrected the laptop's hosts entry for `server-lab-d`, which had pointed to the laptop itself. Kept the certificate hostname. |
+
+The TCP test to the desktop succeeded and both agents appeared active. Recent events were still missing for both endpoints. The [ingestion investigation](../wazuh-ingestion-incident/README.md) covers that separate symptom and the final checks.
+
 ## Operational limitations
 
-- **Address stability.** DHCP reservations for the desktop and laptop remain pending. If the desktop address changes, review the NAT binding, firewall local address and laptop hosts entry.
+
 - **Time correlation.** Ubuntu reported UTC and Mint reported UTC−03. Both reported synchronized clocks. Windows used UTC−03 but W32Time reported Local CMOS Clock and no successful synchronization after a resync attempt. The failed authentication record showed 22:28:28 in the message and 19:28:34 in Discover. The message lacks an explicit offset. A UTC interpretation explains the three-hour component, but the remaining seconds cannot be attributed reliably. Verify Windows synchronization and timestamp handling before relying on second-level cross-host ordering.
