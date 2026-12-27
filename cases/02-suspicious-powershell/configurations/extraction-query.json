@@ -1,0 +1,50 @@
+{
+  "size": 10,
+  "_source": [
+    "@timestamp",
+    "wazuh.agent.name",
+    "event.code",
+    "process.name",
+    "process.parent.name",
+    "process.command_line",
+    "process.pid",
+    "user.name"
+  ],
+  "query": {
+    "bool": {
+      "filter": [
+        {
+          "term": {
+            "event.dataset": "sysmon"
+          }
+        },
+        {
+          "term": {
+            "event.code": "1"
+          }
+        },
+        {
+          "term": {
+            "process.name": "powershell.exe"
+          }
+        },
+        {
+          "wildcard": {
+            "process.command_line": {
+              "value": "*-EncodedCommand*",
+              "case_insensitive": true
+            }
+          }
+        },
+        {
+          "range": {
+            "@timestamp": {
+              "gte": "now-5m",
+              "lte": "now"
+            }
+          }
+        }
+      ]
+    }
+  }
+}

@@ -95,6 +95,7 @@ The Windows workstation hosts the Ubuntu VM and runs its own agent. The laptop r
 | Case                                                                                             | Detection                                                                                                  | Status                                                  |
 |--------------------------------------------------------------------------------------------------|------------------------------------------------------------------------------------------------------------|---------------------------------------------------------|
 | [SOC-HL-001 — Multiple failed logons](cases/01-deteccao-multiplas-falhas-autenticacao/README.md) | Three or more authentication-failure findings grouped by endpoint, account and source IP within 30 minutes | Alert generated and acknowledged |
+| [SOC-HL-002 — Encoded PowerShell](cases/02-suspicious-powershell/README.md) | Sysmon process creation, command-line indexing gap and controlled alert validation | Alert generated and triaged |
 
 [Review the validation timeline](cases/01-deteccao-multiplas-falhas-autenticacao/README.md#8-validation-and-results) · [Inspect the monitor template](cases/01-deteccao-multiplas-falhas-autenticacao/configurations/monitor.json)
 
@@ -104,7 +105,11 @@ The Windows workstation hosts the Ubuntu VM and runs its own agent. The laptop r
 soc-homelab-wazuh/
 ├── README.md
 ├── cases/
-│   └── 01-deteccao-multiplas-falhas-autenticacao/
+│   ├── 01-deteccao-multiplas-falhas-autenticacao/
+│   │   ├── configurations/
+│   │   ├── evidence/
+│   │   └── README.md
+│   └── 02-suspicious-powershell/
 │       ├── configurations/
 │       ├── evidence/
 │       └── README.md
@@ -144,7 +149,10 @@ soc-homelab-wazuh/
 - [ ] Verify Windows time synchronization.
 - [x] Deploy Kali Linux on QEMU/KVM and capture a clean snapshot.
 - [ ] Test snapshot restoration and revisit guest network isolation (deferred).
-- [ ] Develop additional endpoint and network detection cases.
+- [x] Validate encoded PowerShell detection and investigate command-line coverage.
+- [ ] Case 03 — File integrity monitoring.
+- [ ] Case 04 — Linux authentication and privilege investigation.
+- [ ] Case 05 — Multi-source investigation and automated triage.
 - [ ] Explore external alert notifications and Shuffle SOAR integration.
 - [ ] Document response workflows and expand architecture documentation.
 

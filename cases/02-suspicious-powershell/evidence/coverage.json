@@ -1,0 +1,12 @@
+{
+  "description": "Selected fields from the December 27 diagnostic query. Command text omitted.",
+  "process.pid": 23748,
+  "@timestamp": "2026-12-27T13:19:03.332693062Z",
+  "process.parent.name": "ChatGPT.exe",
+  "command_length": 7399,
+  "indexed_value_present": false,
+  "mapping": {
+    "type": "keyword",
+    "ignore_above": 4096
+  }
+}
