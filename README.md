@@ -2,7 +2,7 @@
 
 A practical Security Operations Center (SOC) homelab focused on Blue Team operations, endpoint telemetry, security investigations and detection engineering. This project documents the progressive development of hands-on skills relevant to a SOC Level 1 analyst.
 
-[Linux endpoint integration and evidence](documentation/linux-endpoint/README.md) · [Windows detection case](cases/01-deteccao-multiplas-falhas-autenticacao/README.md)
+[Linux endpoint integration and evidence](documentation/linux-endpoint/README.md) · [Detection portfolio](#detection-portfolio)
 
 ## Project objectives
 
@@ -47,6 +47,7 @@ flowchart TD
         A["Wazuh Agent"]
         S --> A
         Y --> A
+        W["File integrity monitoring with Who-data"] --> A
     end
     subgraph VM["Ubuntu Server VM"]
         M["Wazuh Manager"]
@@ -96,6 +97,7 @@ The Windows workstation hosts the Ubuntu VM and runs its own agent. The laptop r
 |--------------------------------------------------------------------------------------------------|------------------------------------------------------------------------------------------------------------|---------------------------------------------------------|
 | [SOC-HL-001 — Multiple failed logons](cases/01-deteccao-multiplas-falhas-autenticacao/README.md) | Three or more authentication-failure findings grouped by endpoint, account and source IP within 30 minutes | Alert generated and acknowledged |
 | [SOC-HL-002 — Encoded PowerShell](cases/02-suspicious-powershell/README.md) | Sysmon process creation, command-line indexing gap and controlled alert validation | Alert generated and triaged |
+| [SOC-HL-003 — File integrity and attribution](cases/03-file-integrity-monitoring/README.md) | Compared Wazuh FIM modes and correlated the PowerShell process with Sysmon | Who-data identified the account and process in 3/3 operations |
 
 [Review the validation timeline](cases/01-deteccao-multiplas-falhas-autenticacao/README.md#8-validation-and-results) · [Inspect the monitor template](cases/01-deteccao-multiplas-falhas-autenticacao/configurations/monitor.json)
 
@@ -109,7 +111,11 @@ soc-homelab-wazuh/
 │   │   ├── configurations/
 │   │   ├── evidence/
 │   │   └── README.md
-│   └── 02-suspicious-powershell/
+│   ├── 02-suspicious-powershell/
+│   │   ├── configurations/
+│   │   ├── evidence/
+│   │   └── README.md
+│   └── 03-file-integrity-monitoring/
 │       ├── configurations/
 │       ├── evidence/
 │       └── README.md
@@ -150,7 +156,7 @@ soc-homelab-wazuh/
 - [x] Deploy Kali Linux on QEMU/KVM and capture a clean snapshot.
 - [ ] Test snapshot restoration and revisit guest network isolation (deferred).
 - [x] Validate encoded PowerShell detection and investigate command-line coverage.
-- [ ] Case 03 — File integrity monitoring.
+- [x] Case 03 — File integrity monitoring and attribution.
 - [ ] Case 04 — Linux authentication and privilege investigation.
 - [ ] Case 05 — Multi-source investigation and automated triage.
 - [ ] Explore external alert notifications and Shuffle SOAR integration.
