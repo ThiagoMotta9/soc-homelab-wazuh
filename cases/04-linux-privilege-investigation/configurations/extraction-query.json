@@ -1,0 +1,142 @@
+{
+  "size": 0,
+  "track_total_hits": true,
+  "query": {
+    "bool": {
+      "filter": [
+        {
+          "range": {
+            "@timestamp": {
+              "gte": "now-45m",
+              "lte": "now"
+            }
+          }
+        },
+        {
+          "term": {
+            "wazuh.agent.name": "LINUX-LAB-B"
+          }
+        },
+        {
+          "term": {
+            "event.dataset": "system-auth"
+          }
+        },
+        {
+          "term": {
+            "process.name": "sudo"
+          }
+        },
+        {
+          "exists": {
+            "field": "event.start"
+          }
+        },
+        {
+          "exists": {
+            "field": "user.name"
+          }
+        }
+      ],
+      "should": [
+        {
+          "bool": {
+            "filter": [
+              {
+                "term": {
+                  "event.action": "authentication-failure"
+                }
+              },
+              {
+                "term": {
+                  "event.outcome": "failure"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "bool": {
+            "filter": [
+              {
+                "term": {
+                  "event.action": "sudo"
+                }
+              },
+              {
+                "term": {
+                  "event.outcome": "success"
+                }
+              },
+              {
+                "term": {
+                  "user.effective.name": "root"
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "minimum_should_match": 1
+    }
+  },
+  "aggs": {
+    "by_endpoint_user": {
+      "composite": {
+        "size": 100,
+        "sources": [
+          {
+            "endpoint": {
+              "terms": {
+                "field": "wazuh.agent.name"
+              }
+            }
+          },
+          {
+            "account": {
+              "terms": {
+                "field": "user.name"
+              }
+            }
+          }
+        ]
+      },
+      "aggs": {
+        "failed_attempts": {
+          "filter": {
+            "term": {
+              "event.outcome": "failure"
+            }
+          }
+        },
+        "successful_sudo": {
+          "filter": {
+            "term": {
+              "event.outcome": "success"
+            }
+          }
+        },
+        "temporal_correlation": {
+          "scripted_metric": {
+            "init_script": {
+              "lang": "painless",
+              "source": "state.failures = []; state.successes = [];"
+            },
+            "map_script": {
+              "lang": "painless",
+              "source": "long ts = doc['event.start'].value.toInstant().toEpochMilli(); def outcome = doc['event.outcome'].value; if (outcome == 'failure') { state.failures.add(ts); } else if (outcome == 'success') { state.successes.add(ts); }"
+            },
+            "combine_script": {
+              "lang": "painless",
+              "source": "return state;"
+            },
+            "reduce_script": {
+              "lang": "painless",
+              "source": "def failures = []; def successes = []; for (def s : states) { if (s != null) { failures.addAll(s.failures); successes.addAll(s.successes); } } int maxFailures = 0; int matchedSuccesses = 0; long windowMs = 600000L; for (def success : successes) { int count = 0; for (def failure : failures) { long delta = success - failure; if (delta > 0 && delta <= windowMs) { count++; } } if (count > maxFailures) { maxFailures = count; } if (count >= 3) { matchedSuccesses++; } } return ['max_prior_failures': maxFailures, 'matched_successes': matchedSuccesses, 'suspicious_sequence': matchedSuccesses > 0];"
+            }
+          }
+        }
+      }
+    }
+  }
+}

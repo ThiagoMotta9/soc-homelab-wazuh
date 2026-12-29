@@ -1,0 +1,99 @@
+[
+  {
+    "test_id": "TC-01",
+    "failures_ms": [
+      60000,
+      120000,
+      180000
+    ],
+    "successes_ms": [
+      240000
+    ],
+    "expected": true,
+    "max_prior_failures": 3
+  },
+  {
+    "test_id": "TC-02",
+    "failures_ms": [
+      60000,
+      120000
+    ],
+    "successes_ms": [
+      180000
+    ],
+    "expected": false,
+    "max_prior_failures": 2
+  },
+  {
+    "test_id": "TC-03",
+    "failures_ms": [
+      120000,
+      180000,
+      240000
+    ],
+    "successes_ms": [
+      60000
+    ],
+    "expected": false,
+    "max_prior_failures": 0
+  },
+  {
+    "test_id": "TC-04",
+    "failures_ms": [
+      60000,
+      120000,
+      180000
+    ],
+    "successes_ms": [
+      900000
+    ],
+    "expected": false,
+    "max_prior_failures": 0
+  },
+  {
+    "test_id": "TC-05",
+    "failures_ms": [
+      60000,
+      120000,
+      180000
+    ],
+    "successes_ms": [],
+    "expected": false,
+    "max_prior_failures": 0
+  },
+  {
+    "test_id": "TC-06",
+    "failures_ms": [],
+    "successes_ms": [
+      240000
+    ],
+    "expected": false,
+    "max_prior_failures": 0
+  },
+  {
+    "test_id": "TC-07",
+    "failures_ms": [
+      60000,
+      120000,
+      180000
+    ],
+    "successes_ms": [
+      660000
+    ],
+    "expected": true,
+    "max_prior_failures": 3
+  },
+  {
+    "test_id": "TC-08",
+    "failures_ms": [
+      240000,
+      240000,
+      240000
+    ],
+    "successes_ms": [
+      240000
+    ],
+    "expected": false,
+    "max_prior_failures": 0
+  }
+]

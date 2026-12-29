@@ -84,7 +84,7 @@ The Windows workstation hosts the Ubuntu VM and runs its own agent. The laptop r
 | Linux privilege use | sudo and PAM | Confirmed two whoami invocations and distinguished an unrelated cache refresh |
 | Linux authentication | PAM and AppArmor | Isolated one failed sudo authentication from two access denials |
 
-[See the Linux queries, evidence and connectivity troubleshooting](documentation/linux-endpoint/README.md). These checks validate telemetry collection. Automated alerting has been tested separately in the Windows case.
+[See the Linux queries, evidence and connectivity troubleshooting](documentation/linux-endpoint/README.md). These checks validate telemetry collection. Case 04 extends these checks with a scheduled sudo correlation monitor and an isolated alert test.
 
 ### Infrastructure investigations
 
@@ -98,6 +98,7 @@ The Windows workstation hosts the Ubuntu VM and runs its own agent. The laptop r
 | [SOC-HL-001 — Multiple failed logons](cases/01-deteccao-multiplas-falhas-autenticacao/README.md) | Three or more authentication-failure findings grouped by endpoint, account and source IP within 30 minutes | Alert generated and acknowledged |
 | [SOC-HL-002 — Encoded PowerShell](cases/02-suspicious-powershell/README.md) | Sysmon process creation, command-line indexing gap and controlled alert validation | Alert generated and triaged |
 | [SOC-HL-003 — File integrity and attribution](cases/03-file-integrity-monitoring/README.md) | Compared Wazuh FIM modes and correlated the PowerShell process with Sysmon | Who-data identified the account and process in 3/3 operations |
+| [SOC-HL-004 — Linux privilege investigation](cases/04-linux-privilege-investigation/README.md) | Three sudo failures before root execution within ten minutes, grouped by host and account | 8/8 logic tests passed and one synthetic alert fired |
 
 [Review the validation timeline](cases/01-deteccao-multiplas-falhas-autenticacao/README.md#8-validation-and-results) · [Inspect the monitor template](cases/01-deteccao-multiplas-falhas-autenticacao/configurations/monitor.json)
 
@@ -115,9 +116,14 @@ soc-homelab-wazuh/
 │   │   ├── configurations/
 │   │   ├── evidence/
 │   │   └── README.md
-│   └── 03-file-integrity-monitoring/
+│   ├── 03-file-integrity-monitoring/
+│   │   ├── configurations/
+│   │   ├── evidence/
+│   │   └── README.md
+│   └── 04-linux-privilege-investigation/
 │       ├── configurations/
 │       ├── evidence/
+│       ├── tests/
 │       └── README.md
 └── documentation/
     ├── linux-endpoint/
@@ -138,7 +144,7 @@ soc-homelab-wazuh/
 | Infrastructure        | Ubuntu administration, SSH, virtualization and virtual networking               |
 | Endpoint security     | Agent deployment, Windows auditing and Sysmon configuration                     |
 | SIEM operations       | Event search, filtering, field interpretation and findings analysis             |
-| Detection engineering | Query design, composite aggregation, threshold and trigger configuration        |
+| Detection engineering | Composite aggregations, Painless time correlation and scheduled alert testing        |
 | SOC investigation     | Authentication analysis, process ancestry, contextual assessment and triage     |
 | Documentation         | Reproducible procedures, evidence planning, limitations and Git version control |
 
@@ -152,12 +158,12 @@ soc-homelab-wazuh/
 - [x] Integrate Linux Mint and validate sudo success and authentication failure events.
 - [x] Reserve both Wi-Fi addresses and correct the Linux agent connection.
 - [x] Investigate HTTP 503 errors and verify renewed event visibility for both agents.
-- [ ] Verify Windows time synchronization.
+- [x] Verify Windows time synchronization during the 29 December session.
 - [x] Deploy Kali Linux on QEMU/KVM and capture a clean snapshot.
 - [ ] Test snapshot restoration and revisit guest network isolation (deferred).
 - [x] Validate encoded PowerShell detection and investigate command-line coverage.
 - [x] Case 03 — File integrity monitoring and attribution.
-- [ ] Case 04 — Linux authentication and privilege investigation.
+- [x] Case 04 — Linux authentication and privilege investigation.
 - [ ] Case 05 — Multi-source investigation and automated triage.
 - [ ] Explore external alert notifications and Shuffle SOAR integration.
 - [ ] Document response workflows and expand architecture documentation.

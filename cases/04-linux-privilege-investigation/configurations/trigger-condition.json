@@ -1,0 +1,6 @@
+{
+  "script": {
+    "lang": "painless",
+    "source": "for (def bucket : ctx.results[0].aggregations.by_endpoint_user.buckets) { if (bucket.temporal_correlation.value.suspicious_sequence == true) { return true; } } return false;"
+  }
+}

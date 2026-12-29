@@ -1,0 +1,18 @@
+{
+  "source": "OpenSearch synthetic correlation validation, 2026-12-29. Summary transcribed from the response.",
+  "passed_tests": 8,
+  "total_tests": 8,
+  "failed_tests": 0,
+  "observed_positive": [
+    "TC-01",
+    "TC-07"
+  ],
+  "observed_negative": [
+    "TC-02",
+    "TC-03",
+    "TC-04",
+    "TC-05",
+    "TC-06",
+    "TC-08"
+  ]
+}

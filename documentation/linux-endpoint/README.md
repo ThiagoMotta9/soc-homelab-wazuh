@@ -4,7 +4,7 @@
 
 **Question.** Can the SOC distinguish a failed local sudo authentication from other Linux access failures?
 
-**Result.** A five-minute search returned three failures. One was the controlled sudo test and two were AppArmor denials. A second search using the authentication action isolated the test in a wider 30-minute window. This exercise validates collection and manual triage in Discover. An automated Linux alert remains future work.
+**Result.** A five-minute search returned three failures. One was the controlled sudo test and two were AppArmor denials. A second search using the authentication action isolated the test in a wider 30-minute window. This exercise validates collection and manual triage in Discover. The [subsequent sudo investigation](../../cases/04-linux-privilege-investigation/README.md) adds automated correlation and an isolated alert test.
 
 ## Deployment
 
@@ -111,4 +111,4 @@ The TCP test to the desktop succeeded and both agents appeared active. Recent ev
 ## Operational limitations
 
 
-- **Time correlation.** Ubuntu reported UTC and Mint reported UTC−03. Both reported synchronized clocks. Windows used UTC−03 but W32Time reported Local CMOS Clock and no successful synchronization after a resync attempt. The failed authentication record showed 22:28:28 in the message and 19:28:34 in Discover. The message lacks an explicit offset. A UTC interpretation explains the three-hour component, but the remaining seconds cannot be attributed reliably. Verify Windows synchronization and timestamp handling before relying on second-level cross-host ordering.
+- **Time correlation.** Ubuntu reported UTC and Mint reported UTC−03. Both reported synchronized clocks. Windows used UTC−03 but W32Time reported Local CMOS Clock and no successful synchronization after a resync attempt. The failed authentication record showed 22:28:28 in the message and 19:28:34 in Discover. The message lacks an explicit offset. A UTC interpretation explains the three-hour component, but the remaining seconds cannot be attributed reliably. On 29 December, starting W32Time and requesting a resync produced a successful sync at 12:22:21 local time with time.windows.com. Ubuntu and Mint reported synchronized clocks. Persistence after reboot and second-level cross-host ordering remain unverified.
