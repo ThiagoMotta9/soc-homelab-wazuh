@@ -26,7 +26,7 @@ A practical Security Operations Center (SOC) homelab focused on Blue Team operat
 | Wazuh Dashboard    | Installed and running                 | Investigation and alert management           |
 | Windows endpoint   | Windows 11 Education                  | Monitored workstation                        |
 | Linux endpoint | Linux Mint 27 Xfce on a dedicated laptop | Journal, firewall and authentication telemetry |
-| Lab guest | Kali Linux on QEMU/KVM (Mint laptop) | Baseline snapshot for future exercises |
+| Lab guest | Kali Linux on QEMU/KVM (Mint laptop) | Isolated traffic analysis with Wireshark |
 | Wazuh Agent        | 5.0.0                                 | Endpoint telemetry collection                |
 | Sysmon             | SwiftOnSecurity configuration         | Detailed Windows activity telemetry          |
 | Virtual networking | NAT and Host-only                     | Internet access and host-to-VM communication |
@@ -37,7 +37,7 @@ A practical Security Operations Center (SOC) homelab focused on Blue Team operat
 flowchart TD
     subgraph Laptop["Linux Mint laptop"]
         L["Mint Wazuh agent"]
-        K["Kali VM"] -->|virtio| N["libvirt default NAT"]
+        K["Kali VM"] -->|virtio| N["soc-isolated · virbr10"]
     end
     L -->|Wi-Fi · TCP 1517| F
     subgraph Host["Windows host"]
@@ -88,7 +88,7 @@ The Windows workstation hosts the Ubuntu VM and runs its own agent. The laptop r
 
 ### Infrastructure investigations
 
-- [Kali VM baseline and networking](documentation/kali-linux/README.md) covers guest integration, the powered-off snapshot and the limits of the current NAT setup.
+- [Kali VM baseline and networking](documentation/kali-linux/README.md) covers guest integration, the powered-off snapshot and the original NAT configuration before Case 05.
 - [Wazuh ingestion incident](documentation/wazuh-ingestion-incident/README.md) traces missing events across both agents to HTTP 503 errors and documents recovery checks.
 
 ## Detection portfolio
@@ -99,6 +99,7 @@ The Windows workstation hosts the Ubuntu VM and runs its own agent. The laptop r
 | [SOC-HL-002 — Encoded PowerShell](cases/02-suspicious-powershell/README.md) | Sysmon process creation, command-line indexing gap and controlled alert validation | Alert generated and triaged |
 | [SOC-HL-003 — File integrity and attribution](cases/03-file-integrity-monitoring/README.md) | Compared Wazuh FIM modes and correlated the PowerShell process with Sysmon | Who-data identified the account and process in 3/3 operations |
 | [SOC-HL-004 — Linux privilege investigation](cases/04-linux-privilege-investigation/README.md) | Three sudo failures before root execution within ten minutes, grouped by host and account | 8/8 logic tests passed and one synthetic alert fired |
+| [SOC-HL-005 — Network traffic analysis](cases/05-network-traffic-analysis/README.md) | ICMP, ARP, DNS and TCP/HTTP on an isolated KVM network | 188 frames across three captures, including a complete HTTP exchange |
 
 [Review the validation timeline](cases/01-deteccao-multiplas-falhas-autenticacao/README.md#8-validation-and-results) · [Inspect the monitor template](cases/01-deteccao-multiplas-falhas-autenticacao/configurations/monitor.json)
 
@@ -120,7 +121,8 @@ soc-homelab-wazuh/
 │   │   ├── configurations/
 │   │   ├── evidence/
 │   │   └── README.md
-│   └── 04-linux-privilege-investigation/
+│   ├── 04-linux-privilege-investigation/
+│   └── 05-network-traffic-analysis/
 │       ├── configurations/
 │       ├── evidence/
 │       ├── tests/
@@ -160,11 +162,12 @@ soc-homelab-wazuh/
 - [x] Investigate HTTP 503 errors and verify renewed event visibility for both agents.
 - [x] Verify Windows time synchronization during the 29 December session.
 - [x] Deploy Kali Linux on QEMU/KVM and capture a clean snapshot.
-- [ ] Test snapshot restoration and revisit guest network isolation (deferred).
+- [ ] Test snapshot restoration.
 - [x] Validate encoded PowerShell detection and investigate command-line coverage.
 - [x] Case 03 — File integrity monitoring and attribution.
 - [x] Case 04 — Linux authentication and privilege investigation.
-- [ ] Case 05 — Multi-source investigation and automated triage.
+- [x] Case 05 — Analyze traffic on an isolated libvirt network.
+- [ ] Multi-source investigation and automated triage.
 - [ ] Explore external alert notifications and Shuffle SOAR integration.
 - [ ] Document response workflows and expand architecture documentation.
 

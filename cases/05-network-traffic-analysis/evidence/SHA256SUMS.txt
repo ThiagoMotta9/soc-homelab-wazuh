@@ -1,0 +1,3 @@
+615a70b159f619642d8c2d93e366a3630471684c911d769d20e071fb0c5c6d0b  SOC-HL-005-01-icmp-baseline.pcapng
+cac19c8901bd52f5c1ad961925c5d8e76b8aeae002bf1ae9dd7e47eb268bb8a5  SOC-HL-005-02-arp-dns-baseline.pcapng
+2fe428d3820c990c695300c339aea2450d792d005a28f7e5f56a3924bcd17193  SOC-HL-005-03-tcp-http-baseline.pcapng

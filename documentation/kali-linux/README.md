@@ -19,7 +19,7 @@ I shut down the guest and created the external snapshot `01-kali-clean-install` 
 
 ![Virt-manager showing the clean installation snapshot and guest state](evidence/snapshot.webp)
 
-## Network boundary
+## Initial network boundary
 
 On Mint, I checked the guest attachment and the network definition with:
 
@@ -28,4 +28,4 @@ virsh -c qemu:///system domiflist VM-LAB-C
 virsh -c qemu:///system net-dumpxml default
 ```
 
-The default network uses NAT and starts automatically. The Mint firewall denies inbound and routed traffic by default. These checks do not establish guest isolation from the home network. A dedicated isolated network was deferred. No cross-device exercises are documented here.
+The default network uses NAT and starts automatically. The Mint firewall denies inbound and routed traffic by default. These checks do not establish guest isolation from the home network. The initial snapshot predates the switch to the isolated network. [Case 05](../../cases/05-network-traffic-analysis/README.md) documents the later setup and packet captures.
