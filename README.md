@@ -1,8 +1,26 @@
+![SOC Homelab — Detection engineering and incident triage](assets/soc-lab.svg)
+
+![SIEM Wazuh](https://img.shields.io/badge/SIEM-Wazuh-155DA1?style=flat-square)
+![SOAR Shuffle](https://img.shields.io/badge/SOAR-Shuffle-086555?style=flat-square)
+![Notifications Slack](https://img.shields.io/badge/Notifications-Slack-63356B?style=flat-square)
+![Telemetry Sysmon](https://img.shields.io/badge/Telemetry-Sysmon-155DA1?style=flat-square)
+![Traffic Wireshark](https://img.shields.io/badge/Traffic-Wireshark-086555?style=flat-square)
+
 # SOC Homelab — Wazuh
 
-A practical Security Operations Center (SOC) homelab focused on Blue Team operations, endpoint telemetry, security investigations and detection engineering. This project documents the progressive development of hands-on skills relevant to a SOC Level 1 analyst.
+I built a two-endpoint lab to investigate alerts on Windows and Linux. Across **five cases**, I tested which events a rule catches, which records it misses and when an analyst has enough evidence to escalate.
 
-[Linux endpoint integration and evidence](documentation/linux-endpoint/README.md) · [Detection portfolio](#detection-portfolio) · [Shuffle SOAR and Slack](documentation/shuffle-slack/README.md)
+**[Read an analyst report](cases/01-deteccao-multiplas-falhas-autenticacao/report.md)** · [Five investigations](#detection-portfolio) · [Architecture](#logical-architecture) · [Shuffle and Slack](documentation/shuffle-slack/README.md)
+
+| Question | Result |
+|---|---|
+| Can I attribute a file change to a process? | [Who-data identified the account and process in 3 of 3 test operations](cases/03-file-integrity-monitoring/README.md). |
+| Can I distinguish failed sudo attempts before and after a success? | [All 8 reference tests passed](cases/04-linux-privilege-investigation/README.md), including the ten-minute boundary. |
+| What happened on the network? | [188 frames across 3 captures](cases/05-network-traffic-analysis/README.md) showed why an ICMP filter returned no packets in one file. |
+| Can a finding reach an analyst? | [A scheduled synthetic test delivered a Slack alert](documentation/shuffle-slack/README.md). A fresh Windows alert through the original monitor is still pending. |
+
+<details>
+<summary><b>Project objectives and environment</b></summary>
 
 ## Project objectives
 
@@ -30,8 +48,12 @@ A practical Security Operations Center (SOC) homelab focused on Blue Team operat
 | Wazuh Agent        | 5.0.0                                 | Endpoint telemetry collection                |
 | Sysmon             | SwiftOnSecurity configuration         | Detailed Windows activity telemetry          |
 | Virtual networking | NAT and Host-only                     | Internet access and host-to-VM communication |
+| SOAR | Shuffle Cloud | Parse alert fields and route by trigger severity |
+| Notifications | Slack | Deliver investigation context to a private channel |
 
-### Logical architecture
+</details>
+
+## Logical architecture
 
 ```mermaid
 flowchart TD
@@ -58,9 +80,15 @@ flowchart TD
     end
     A -->|Host-only network| M
     F -->|TCP 1517| M
+    I --> B["Case 01 monitor"]
+    B -->|New alert via webhook| C["Shuffle Cloud"]
+    C -->|Priority or standard| P["Private Slack channel"]
+    N --> T["Wireshark on Mint"]
 ```
 
 The Windows workstation hosts the Ubuntu VM and runs its own agent. The laptop reaches the manager through a port forward on the Windows Wi-Fi address. The dashboard remains accessible from the desktop over the host-only adapter.
+
+The isolated packet captures support Case 05. Only the Case 01 notification route is shown. The analyst decides whether to escalate.
 
 ## Implemented capabilities
 
@@ -72,6 +100,10 @@ The Windows workstation hosts the Ubuntu VM and runs its own agent. The laptop r
 - Authentication-failure findings examined and correlated using OpenSearch aggregations.
 - A per-bucket monitor configured to identify repeated failed logons.
 - Detection logic validated using two distinct local test accounts.
+- File ownership compared with Who-data attribution and Sysmon process history.
+- Linux sudo failures correlated with later root execution by host and user.
+- Wireshark and TShark used to inspect ARP, DNS, ICMP and TCP/HTTP captures.
+- Shuffle parsed Wazuh findings and sent severity-specific messages to Slack during controlled validation.
 
 ## Security investigations
 
@@ -112,10 +144,12 @@ The Windows workstation hosts the Ubuntu VM and runs its own agent. The laptop r
 ```text
 soc-homelab-wazuh/
 ├── README.md
+├── assets/
 ├── cases/
 │   ├── 01-deteccao-multiplas-falhas-autenticacao/
 │   │   ├── configurations/
 │   │   ├── evidence/
+│   │   ├── report.md
 │   │   └── README.md
 │   ├── 02-suspicious-powershell/
 │   │   ├── configurations/

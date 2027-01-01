@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="264" viewBox="0 0 1200 264">
+<title>SOC Homelab — Wazuh, Shuffle and Slack</title>
+<defs>
+<linearGradient id="sky"><stop stop-color="#061324"/><stop offset="1" stop-color="#103153"/></linearGradient>
+<pattern id="dots" width="25" height="25" patternUnits="userSpaceOnUse"><circle cx="5" cy="5" r="1.15" fill="#77bfff" opacity=".25"/></pattern>
+</defs>
+<rect width="1200" height="264" rx="16" fill="url(#sky)"/>
+<rect x="620" width="580" height="264" fill="url(#dots)"/>
+<g font-family="DejaVu Sans, sans-serif">
+<path stroke="#55ebce" stroke-width="4" d="M55 54h32"/>
+<text x="101" y="60" font-size="17" letter-spacing="3" fill="#63e9d1">BLUE TEAM  /  THIAGO MOTTA</text>
+<text x="50" y="148" font-weight="bold" font-size="76" letter-spacing="-3" fill="#f6fbff">SOC Homelab</text>
+<text x="55" y="210" font-size="24" fill="#bdd7ee">Detection engineering and incident triage</text>
+<g fill="none" stroke-width="2.5">
+<path stroke="#72b7ff" d="M673 85h45l50 47h325M673 179h45l50-47"/>
+<path stroke="#58e7cc" d="M833 132h32l13-24 17 48 14-24h186"/>
+<g fill="#0b233d" stroke="#72b7ff"><circle cx="673" cy="85" r="7"/><circle cx="673" cy="179" r="7"/><circle cx="793" cy="132" r="27"/></g>
+<g fill="#0b233d" stroke="#58e7cc"><rect x="919" y="105" width="54" height="54" rx="12"/><circle cx="1095" cy="132" r="27"/></g>
+<path stroke="#8ccaff" d="M780 128l13-9 13 9v14l-13 7-13-7z"/>
+<path stroke="#58e7cc" d="M933 132h8l10-10h8m-18 10 10 10h8m125-20h22v16h-13l-7 6v-6h-2z"/>
+</g>
+<g font-size="18" text-anchor="middle" fill="#ecf7ff"><text x="793" y="202">Wazuh</text><text x="946" y="202">Shuffle</text><text x="1095" y="202">Slack</text></g></g></svg>

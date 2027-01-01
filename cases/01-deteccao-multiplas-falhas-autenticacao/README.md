@@ -1,6 +1,6 @@
 # SOC-HL-001 — Detection of Multiple Failed Windows Logons
 
-[Follow the alert through Shuffle and Slack](../../documentation/shuffle-slack/README.md)
+[Read the analyst report](report.md) · [Follow the alert through Shuffle and Slack](../../documentation/shuffle-slack/README.md)
 
 ## 1. Executive summary
 
