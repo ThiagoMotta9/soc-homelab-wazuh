@@ -181,3 +181,5 @@ All exercises are intended for authorized defensive learning in a personal lab. 
 - [Microsoft Sysmon](https://learn.microsoft.com/en-us/sysinternals/downloads/sysmon)
 - [OpenSearch documentation](https://docs.opensearch.org/)
 - [MITRE ATT&CK](https://attack.mitre.org/)
+
+> Privacy note — Host and account names, network addresses and selected screenshot regions have been anonymized. Adapt filters and configuration examples to your own lab.
