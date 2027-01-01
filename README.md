@@ -2,7 +2,7 @@
 
 A practical Security Operations Center (SOC) homelab focused on Blue Team operations, endpoint telemetry, security investigations and detection engineering. This project documents the progressive development of hands-on skills relevant to a SOC Level 1 analyst.
 
-[Linux endpoint integration and evidence](documentation/linux-endpoint/README.md) · [Detection portfolio](#detection-portfolio)
+[Linux endpoint integration and evidence](documentation/linux-endpoint/README.md) · [Detection portfolio](#detection-portfolio) · [Shuffle SOAR and Slack](documentation/shuffle-slack/README.md)
 
 ## Project objectives
 
@@ -103,6 +103,10 @@ The Windows workstation hosts the Ubuntu VM and runs its own agent. The laptop r
 
 [Review the validation timeline](cases/01-deteccao-multiplas-falhas-autenticacao/README.md#8-validation-and-results) · [Inspect the monitor template](cases/01-deteccao-multiplas-falhas-autenticacao/configurations/monitor.json)
 
+## Alert automation
+
+[Case 01 automated triage and Slack evidence](documentation/shuffle-slack/README.md) documents how Shuffle Cloud extracts the endpoint, account and IP from a Wazuh alert and routes it by severity. A scheduled test delivered a synthetic alert. A separate manual replay confirmed IPv6 handling with historical Windows data.
+
 ## Repository organization
 
 ```text
@@ -122,12 +126,20 @@ soc-homelab-wazuh/
 │   │   ├── evidence/
 │   │   └── README.md
 │   ├── 04-linux-privilege-investigation/
+│   │   ├── configurations/
+│   │   ├── evidence/
+│   │   ├── tests/
+│   │   └── README.md
 │   └── 05-network-traffic-analysis/
-│       ├── configurations/
 │       ├── evidence/
-│       ├── tests/
+│       ├── images/
+│       ├── queries/
 │       └── README.md
 └── documentation/
+    ├── shuffle-slack/
+    │   ├── README.md
+    │   ├── message.mustache
+    │   └── evidence/
     ├── linux-endpoint/
     │   ├── README.md
     │   └── evidence/
@@ -147,6 +159,7 @@ soc-homelab-wazuh/
 | Endpoint security     | Agent deployment, Windows auditing and Sysmon configuration                     |
 | SIEM operations       | Event search, filtering, field interpretation and findings analysis             |
 | Detection engineering | Composite aggregations, Painless time correlation and scheduled alert testing        |
+| SOAR | Webhooks, Mustache templates, severity routing and Slack delivery checks |
 | SOC investigation     | Authentication analysis, process ancestry, contextual assessment and triage     |
 | Documentation         | Reproducible procedures, evidence planning, limitations and Git version control |
 
@@ -168,7 +181,8 @@ soc-homelab-wazuh/
 - [x] Case 04 — Linux authentication and privilege investigation.
 - [x] Case 05 — Analyze traffic on an isolated libvirt network.
 - [ ] Multi-source investigation and automated triage.
-- [ ] Explore external alert notifications and Shuffle SOAR integration.
+- [x] Route Case 01 alerts through Shuffle Cloud and validate Slack delivery with synthetic findings.
+- [ ] Confirm automatic delivery from a fresh group of Windows findings on the original monitor.
 - [ ] Document response workflows and expand architecture documentation.
 
 ## Scope and ethics

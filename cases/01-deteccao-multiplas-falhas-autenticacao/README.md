@@ -1,5 +1,7 @@
 # SOC-HL-001 — Detection of Multiple Failed Windows Logons
 
+[Follow the alert through Shuffle and Slack](../../documentation/shuffle-slack/README.md)
+
 ## 1. Executive summary
 
 This case demonstrates an end-to-end SOC workflow: generating controlled authentication failures, collecting Windows Security events, interpreting normalized telemetry, examining Wazuh findings and implementing an aggregation-based alert.
@@ -370,7 +372,12 @@ The three Windows 4625 findings share the same agent, account and source IP. The
 - The composite query requests ten buckets per page; behavior at higher cardinality and pagination has not been validated.
 - Grouping by account and source does not directly detect password spraying or distributed guessing.
 - The default alert summary did not expose all bucket details and displayed a one-hour range despite the extraction query specifying 30 minutes. This UI discrepancy remains to be investigated.
-- External notifications, automated response, negative threshold tests and production tuning remain future work.
+- The synthetic monitor did not fire at two findings and fired at three. The original monitor now routes new alerts to Shuffle. Verification with fresh Windows events remains open.
+- Containment decisions remain with the analyst.
+
+### Notification update · 1 January 2027
+
+I replaced the direct Slack action with a single Shuffle webhook. The detection query, grouping keys, schedule and severity stayed unchanged. The [integration guide](../../documentation/shuffle-slack/README.md) includes the message template, five redacted screenshots and the results of the scheduled synthetic test and manual historical replay.
 
 ## 13. Conclusion and lessons learned
 

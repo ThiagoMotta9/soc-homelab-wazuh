@@ -1,0 +1,12 @@
+{
+  "case_id": "SOC-HL-001",
+  "source": "Wazuh",
+  "monitor": "{{ctx.monitor.name}}",
+  "detection": "{{ctx.trigger.name}}",
+  "severity": {{ctx.trigger.severity}},
+  "bucket_keys": "{{#ctx.newAlerts}}{{bucket_keys}}{{/ctx.newAlerts}}",
+  "threshold": 3,
+  "window_minutes": 30,
+  "environment": "SOC Homelab",
+  "timestamp": "{{ctx.periodEnd}}"
+}
